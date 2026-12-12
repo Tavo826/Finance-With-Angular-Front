@@ -176,3 +176,9 @@
         margin-top: 10px;
     }
 }
+.hint {
+    color: #bdbdbd;
+    display: block;
+    margin-top: 4px;
+}
+

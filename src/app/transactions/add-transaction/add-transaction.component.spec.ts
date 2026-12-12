@@ -1,3 +1,4 @@
+import { testProviders } from '../../../testing/test-providers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AddTransactionComponent } from './add-transaction.component';
@@ -8,7 +9,8 @@ describe('AddTransactionComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AddTransactionComponent]
+      imports: [AddTransactionComponent],
+      providers: testProviders,
     })
     .compileComponents();
 

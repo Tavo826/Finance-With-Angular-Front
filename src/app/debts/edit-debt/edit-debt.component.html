@@ -1,0 +1,85 @@
+<div class="container-xl">
+    <app-error-alert [(message)]="errors"></app-error-alert>
+    <div class="table-responsive">
+        <div class="table-wrapper">
+            <div class="table-title">
+                <div class="row">
+                    <div class="col-md-6 col-sm-12 mb-2 mb-md-0">
+                        <h4 class="mb-0"><b>Update Debt</b></h4>
+                    </div>
+                    <div class="col-md-6 col-sm-12 text-md-end text-center">
+                        <a href="#" routerLink="/ViewDebt" class="btn btn-success back">
+                            <i class="fas fa-arrow-circle-left"></i> Back
+                        </a>
+                    </div>
+                </div>
+            </div>
+            @if (debt) {
+            <form (submit)="editDebt()" [formGroup]="form">
+                <div class="table-content">
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label class="form-label">Type</label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <input type="text" class="form-control" disabled [value]="directionLabels[debt.direction]">
+                        </div>
+                    </div>
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label class="form-label">Pending / initial</label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <input type="text" class="form-control" disabled
+                                [value]="debt.balance.toLocaleString() + ' / ' + debt.initial_amount.toLocaleString()">
+                            <small class="form-text hint">Los montos cambian con abonos desde el registro de transacciones.</small>
+                        </div>
+                    </div>
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="PersonOrBusiness" class="form-label">Person or Business<span class="requiredStar">*</span></label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <input type="text" class="form-control" id="PersonOrBusiness" maxlength="255"
+                                [formControl]="form.controls.person_business">
+                            <div *ngIf="form.controls.person_business.errors && isSubmitted" class="alert alert-danger validationError mt-2">
+                                Person or Business is required
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="Description" class="form-label">Description</label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <textarea class="form-control" id="Description" maxlength="500"
+                                [formControl]="form.controls.description"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="Date" class="form-label">Date</label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <input type="date" class="form-control" id="Date" [formControl]="form.controls.created">
+                        </div>
+                    </div>
+
+                </div>
+                <div class="table-footer">
+                    <button type="submit" class="btn btn-success">Submit</button>
+                </div>
+            </form>
+            } @else {
+            <div class="text-center py-5">
+                <app-loading></app-loading>
+            </div>
+            }
+        </div>
+    </div>
+</div>

@@ -11,6 +11,7 @@ import { NgbPaginationModule } from '@ng-bootstrap/ng-bootstrap';
 import { FormsModule } from '@angular/forms';
 import { ApiOriginResponseList, OriginResponse } from '../interface/origin.models';
 import { HttpOriginProviderService } from '../service/http-origin-provider.service';
+import { TRANSACTION_TYPES, transactionTypeLabel } from '../interface/transaction-types';
 
 @Component({
   selector: 'app-home',
@@ -44,7 +45,9 @@ export class HomeComponent {
   selectedFilterType: string = 'date'
   selectedType: string = ""
   selectedPersonBusiness: string = ""
-  transactionTypes: string[] = ["Entrada", "Salida", "Deuda", "Intercambio"]
+  // the filter sends the backend code (Income, Output...), the UI shows the label
+  transactionTypes = TRANSACTION_TYPES
+  typeLabel = transactionTypeLabel
 
   isFilterActive = false
 

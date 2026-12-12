@@ -28,10 +28,20 @@
           <tr>
             <td><label><b>Type</b></label></td>
             <td
-              [ngClass]="{'income': transactionDetail.type == 'Input', 'output': transactionDetail.type == 'Output', 'debt': transactionDetail.type == 'Debt', 'exchange': transactionDetail.type == 'Exchange'}">
-              <span>{{ transactionDetail.type }}</span>
+              [ngClass]="{'income': transactionDetail.type == 'Income', 'output': transactionDetail.type == 'Output', 'debt': transactionDetail.type == 'Debt', 'exchange': transactionDetail.type == 'Exchange'}">
+              <span>{{ typeLabel(transactionDetail.type) }}</span>
             </td>
           </tr>
+          @if (debt) {
+          <tr>
+            <td><label><b>Debt</b></label></td>
+            <td>
+              <a [routerLink]="['/DetailDebt', debt._id]">
+                {{ debt.person_business }} · {{ directionLabels[debt.direction] }} · pendiente {{ debt.balance.toLocaleString() }}
+              </a>
+            </td>
+          </tr>
+          }
           <tr>
             <td><label><b>Subject</b></label></td>
             <td><span>{{ transactionDetail.subject }}</span></td>
@@ -61,6 +71,7 @@
             } @else {
                 <td>{{ transactionDetail.destination.name }}</td>
             }
+          </tr>
           <tr>
             <td><label><b>Date</b></label></td>
             <td><span>{{ transactionDetail.created }}</span></td>

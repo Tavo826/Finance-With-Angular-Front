@@ -7,8 +7,11 @@ import { CommonModule } from '@angular/common';
 import { LoadingComponent } from "../../shared/loading/loading.component";
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 import { AuthService } from '../../shared/auth/auth.service';
-import { ApiOriginResponseList, OriginResponse } from '../../interface/origin.models';
+import { OriginResponse } from '../../interface/origin.models';
 import { HttpOriginProviderService } from '../../service/http-origin-provider.service';
+import { HttpDebtProviderService } from '../../service/http-debt-provider.service';
+import { DEBT_DIRECTION_LABELS, DEBT_SUBJECT_OPENING, DebtResponse } from '../../interface/debt.models';
+import { TRANSACTION_TYPES } from '../../interface/transaction-types';
 
 @Component({
   selector: 'app-edit-transaction',
@@ -21,21 +24,27 @@ export class EditTransactionComponent {
   private readonly formBuilder = inject(FormBuilder)
   httpTransactionProvider = inject(HttpTransactionProviderService)
   httpOriginProvider = inject(HttpOriginProviderService)
+  httpDebtProvider = inject(HttpDebtProviderService)
   router = inject(Router)
   route = inject(ActivatedRoute)
   authService = inject(AuthService)
 
   isSubmitted = false
+  isLoaded = false
   errors: string = ""
   transactionId = this.route.snapshot.params['transactionId']
-  editTransaction: any
-  originMap = new Map<string, string>()
-  originList: string[] = []
+  originList: OriginResponse[] = []
 
-  transactionTypes: string[] = ["Entrada", "Salida", "Deuda", "Intercambio"]
+  /** Debt of the transaction, when it is a debt transaction (opening or payment). */
+  debt: DebtResponse | undefined
+  private originalAmount = 0
+
+  /** A debt transaction keeps its type and debt; other transactions cannot become debt payments here. */
+  transactionTypes = TRANSACTION_TYPES.filter(type => type.code !== 'Debt')
+  directionLabels = DEBT_DIRECTION_LABELS
+  openingSubject = DEBT_SUBJECT_OPENING
   inputTransactionSubjects: string[] = ["Salario", "Pago", "Regalo", "Inversión"]
   outputTransactionSubjects: string[] = ["Comida", "Transporte", "Compras", "Facturas", "Entretenimiento", "Salud", "Educación", "Viajes", "Otros"]
-  debtTransactionSubjects: string[] = ["Presté dinero", "Me prestaron dinero"]
   interchangeTransactionSubjects: string[] = ["Inversión", "Retiro", "Ahorro"]
   outputTransactionCategories: string[] = ["Urgente e importante (Periódico)", "Importante pero no urgente (Periódico)", "Urgente pero no importante (No periódico)", "Ni urgente ni importante"]
   outputTransactionCategoryInfo: { title: string, colorClass: string, description: string, examples: string[] }[] = [
@@ -65,11 +74,6 @@ export class EditTransactionComponent {
     }
   ]
 
-  constructor() {
-    this.getOriginsByUserId()
-    this.getTransactionDetailById()
-  }
-
   form = this.formBuilder.group({
     amount: [0, Validators.min(0.01)],
     type: [''],
@@ -77,30 +81,36 @@ export class EditTransactionComponent {
     output_category: [''],
     person_business: [''],
     description: [''],
-    origin: [''],
-    destination: [''],
+    origin_id: [''],
+    destination_id: [''],
+    debt_id: [''],
     created: [''],
     created_at: [''],
     updated_at: [''],
   });
 
+  constructor() {
+    this.getOriginsByUserId()
+    this.getTransactionDetailById()
+  }
+
+  get isDebt(): boolean {
+    return this.form.controls.type.value === 'Debt' && !!this.form.controls.debt_id.value
+  }
+
+  /** Legacy debt transactions (before the debts section) have no debt: their type has to be changed. */
+  get isLegacyDebt(): boolean {
+    return this.form.controls.type.value === 'Debt' && !this.form.controls.debt_id.value
+  }
+
   getOriginsByUserId() {
-
-    let originResponse: OriginResponse[]
-
     this.httpOriginProvider.getAllOriginByUserId().subscribe({
-      next: (data: ApiOriginResponseList) => {
-        if (data != null && data.body != null) {
-          originResponse = data.body
-          originResponse.forEach(origin => {
-            this.originMap.set(origin.name, origin._id)
-            this.originList.push(origin.name)
-          })
-        }
+      next: data => {
+        this.originList = data?.body ?? []
       },
       error: (error: any) => {
         this.errors = error?.message || 'An unexpected error occurred'
-      } 
+      }
     })
   }
 
@@ -109,15 +119,27 @@ export class EditTransactionComponent {
     this.httpTransactionProvider.getTransactionById(this.transactionId).subscribe({
       next: (data: ApiTransactionResponse) => {
         if (data != null && data.body != null) {
-          var resultData = data.body
+          const resultData = data.body
 
-          const formData = {
+          this.originalAmount = resultData.amount
+          this.form.patchValue({
             ...resultData,
-            origin: resultData.origin?.name,
-            destination: resultData.destination?.name
+            origin_id: resultData.origin_id || resultData.origin?._id || "",
+            destination_id: resultData.destination_id || resultData.destination?._id || "",
+            debt_id: resultData.debt_id || "",
+          })
+
+          if (resultData.debt_id) {
+            this.form.controls.type.disable()
+            this.httpDebtProvider.getDebtById(resultData.debt_id).subscribe({
+              next: debt => { this.debt = debt?.body },
+              error: (error: any) => {
+                this.errors = error?.message || 'An unexpected error occurred'
+              }
+            })
           }
 
-          this.form.patchValue(formData)
+          this.isLoaded = true
         }
       },
       error: (error: any) => {
@@ -130,22 +152,45 @@ export class EditTransactionComponent {
 
     this.isSubmitted = true
 
-    if (this.form.invalid)  return
-    
-    if (isValid) {
+    if (this.form.invalid || !isValid) return
 
-      let transaction = this.form.value as TransactionRequest;
-      let formValues = this.form.value
+    const formValues = this.form.getRawValue()
 
-      transaction.type = formValues.type == "Entrada" ? "Income" : formValues.type == "Salida" ? "Output" : formValues.type == "Deuda" ? "Debt" : "Exchange"
-      transaction.user_id = this.authService.getCurrentUserValue()?._id!
-      transaction.origin_id = this.originMap.get(formValues.origin || "") || ""
-      transaction.destination_id = this.originMap.get(formValues.destination || "") || ""
-
-      this.httpTransactionProvider.updateTransaction(this.transactionId, transaction).subscribe(() => {
-        this.router.navigate(['Home'])
-      })
+    if (this.isLegacyDebt) {
+      this.errors = "This old debt transaction has no debt: choose another type or register the debt in the debts section"
+      return
     }
+
+    // a payment can grow up to what is pending plus what it already paid
+    if (this.isDebt && this.debt && formValues.subject !== this.openingSubject) {
+      const maxAmount = this.debt.balance + this.originalAmount
+      if (Number(formValues.amount) > maxAmount) {
+        this.errors = "The payment exceeds the pending balance (max " + maxAmount.toLocaleString() + ")"
+        return
+      }
+    }
+
+    const transaction = {
+      ...formValues,
+      amount: Number(formValues.amount),
+      output_category: formValues.type === 'Output' ? formValues.output_category || "" : "",
+      destination_id: formValues.type === 'Exchange' ? formValues.destination_id || "" : "",
+      debt_id: formValues.type === 'Debt' ? formValues.debt_id || "" : "",
+      user_id: this.authService.getCurrentUserValue()?._id!,
+    } as TransactionRequest
+
+    this.httpTransactionProvider.updateTransaction(this.transactionId, transaction).subscribe({
+      next: () => {
+        if (transaction.debt_id) {
+          this.router.navigate(['DetailDebt', transaction.debt_id])
+        } else {
+          this.router.navigate(['Home'])
+        }
+      },
+      error: (error: any) => {
+        this.errors = error?.message || 'An unexpected error occurred'
+      }
+    })
   }
 
 }

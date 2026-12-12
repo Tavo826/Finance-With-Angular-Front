@@ -1,3 +1,4 @@
+import { testProviders } from '../../../testing/test-providers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AddOriginComponent } from './add-origin.component';
@@ -8,7 +9,8 @@ describe('AddOriginComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AddOriginComponent]
+      imports: [AddOriginComponent],
+      providers: testProviders,
     })
     .compileComponents();
 

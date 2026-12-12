@@ -11,6 +11,10 @@ import { EditUserComponent } from './users/edit-user/edit-user.component';
 import { EditOriginComponent } from './origins/edit-origin/edit-origin.component';
 import { ViewOriginComponent } from './origins/view-origin/view-origin.component';
 import { AddOriginComponent } from './origins/add-origin/add-origin.component';
+import { ViewDebtComponent } from './debts/view-debt/view-debt.component';
+import { AddDebtComponent } from './debts/add-debt/add-debt.component';
+import { EditDebtComponent } from './debts/edit-debt/edit-debt.component';
+import { DetailDebtComponent } from './debts/detail-debt/detail-debt.component';
 
 export const routes: Routes = [
     { path: '', redirectTo: 'Login', pathMatch: 'full' },
@@ -25,5 +29,9 @@ export const routes: Routes = [
     { path: 'ViewOrigin', component: ViewOriginComponent, canActivate: [AuthGuard] },
     { path: 'AddOrigin', component: AddOriginComponent, canActivate: [AuthGuard] },
     { path: 'EditOrigin/:originId', component: EditOriginComponent, canActivate: [AuthGuard] },
+    { path: 'ViewDebt', component: ViewDebtComponent, canActivate: [AuthGuard] },
+    { path: 'AddDebt', component: AddDebtComponent, canActivate: [AuthGuard] },
+    { path: 'EditDebt/:debtId', component: EditDebtComponent, canActivate: [AuthGuard] },
+    { path: 'DetailDebt/:debtId', component: DetailDebtComponent, canActivate: [AuthGuard] },
     { path: "**", redirectTo: 'Login'}
 ];

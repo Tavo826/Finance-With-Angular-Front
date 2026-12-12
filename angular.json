@@ -80,7 +80,7 @@
         "test": {
           "builder": "@ngx-env/builder:karma",
           "options": {
-            "polyfills": ["src/polyfills.ts"],
+            "polyfills": ["@angular/localize/init", "zone.js", "zone.js/testing"],
             "tsConfig": "tsconfig.spec.json",
             "assets": [
               {

@@ -1,0 +1,113 @@
+<div class="container-xl">
+    <app-error-alert [(message)]="errors"></app-error-alert>
+    <div class="table-responsive">
+        <div class="table-wrapper">
+            <div class="table-title">
+                <div class="row">
+                    <div class="col-md-6 col-sm-12 mb-2 mb-md-0">
+                        <h4 class="mb-0"><b>New Debt</b></h4>
+                    </div>
+                    <div class="col-md-6 col-sm-12 text-md-end text-center">
+                        <a href="#" routerLink="/ViewDebt" class="btn btn-success back">
+                            <i class="fas fa-arrow-circle-left"></i> Back
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <form (submit)="addDebt()" [formGroup]="form">
+                <div class="table-content">
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="Direction" class="form-label">Type<span class="requiredStar">*</span></label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <select class="form-select" id="Direction" [formControl]="form.controls.direction">
+                                <option value="" disabled selected>Select type</option>
+                                <option *ngFor="let direction of directions" [value]="direction.value">{{ direction.label }}</option>
+                            </select>
+                            <div *ngIf="form.controls.direction.errors && isSubmitted" class="alert alert-danger validationError mt-2">
+                                Type is required
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="PersonOrBusiness" class="form-label">Person or Business<span class="requiredStar">*</span></label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <input type="text" class="form-control" id="PersonOrBusiness" maxlength="255"
+                                [formControl]="form.controls.person_business">
+                            <div *ngIf="form.controls.person_business.errors && isSubmitted" class="alert alert-danger validationError mt-2">
+                                Person or Business is required
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="Amount" class="form-label">Amount<span class="requiredStar">*</span></label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <input type="number" class="form-control" id="Amount" min="0"
+                                [formControl]="form.controls.amount">
+                            <div *ngIf="form.controls.amount.errors && isSubmitted" class="alert alert-danger validationError mt-2">
+                                Amount must be greater than zero
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (originList.length != 0) {
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="Origin" class="form-label">Origin</label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <select class="form-select" id="Origin" [formControl]="form.controls.origin_id">
+                                <option value="">Ninguno (solo registrar la deuda)</option>
+                                <option *ngFor="let origin of originList" [value]="origin._id">{{ origin.name }}</option>
+                            </select>
+                            <small class="form-text hint">
+                                @if (form.controls.direction.value == 'Lent') {
+                                    El monto saldrá del origen elegido.
+                                } @else if (form.controls.direction.value == 'Borrowed') {
+                                    El monto entrará al origen elegido.
+                                } @else {
+                                    Si eliges un origen, se mueve su saldo y se registra la transacción del préstamo.
+                                }
+                            </small>
+                        </div>
+                    </div>
+                    }
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="Description" class="form-label">Description</label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <textarea class="form-control" id="Description" maxlength="500"
+                                [formControl]="form.controls.description"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="Date" class="form-label">Date<span class="requiredStar">*</span></label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <input type="date" class="form-control" id="Date" [formControl]="form.controls.created">
+                            <div *ngIf="form.controls.created.errors && isSubmitted" class="alert alert-danger validationError mt-2">
+                                Date is required
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="table-footer">
+                    <button type="submit" class="btn btn-success">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

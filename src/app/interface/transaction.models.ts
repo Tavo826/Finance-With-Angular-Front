@@ -5,6 +5,8 @@ export interface TransactionRequest {
     user_id: string;
     origin_id: string;
     destination_id: string;
+    /** Only for type "Debt": the debt the transaction belongs to. */
+    debt_id: string;
     type: string;
     subject: string;
     output_category: string;

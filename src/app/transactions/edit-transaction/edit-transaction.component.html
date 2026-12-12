@@ -14,7 +14,7 @@
                     </div>
                 </div>
             </div>
-            @if (form.controls.type.value != "") {
+            @if (isLoaded) {
                 <form (submit)="EditTransaction(form.valid)" [formGroup]="form">
                     <div class="table-content">
     
@@ -36,6 +36,21 @@
                             </div>
                         </div>
     
+                        @if (isDebt) {
+                        <div class="form-group p-10 row mb-3">
+                            <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                                <label class="form-label">Debt</label>
+                            </div>
+                            <div class="col-lg-9 col-md-8 col-sm-12">
+                                <input type="text" class="form-control" disabled
+                                    [value]="form.controls.subject.value + (debt ? ' · ' + debt.person_business + ' · ' + directionLabels[debt.direction] + ' · pendiente ' + debt.balance.toLocaleString() : '')">
+                                <small class="form-text hint">
+                                    El tipo y la deuda no se cambian. Al guardar se recalculan el saldo pendiente y el del origen.
+                                    @if (debt) { <a [routerLink]="['/DetailDebt', debt._id]">Ver deuda</a> }
+                                </small>
+                            </div>
+                        </div>
+                        } @else {
                         <div class="form-group p-10 row mb-3">
                             <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
                                 <label for="Type" class="form-label">Type<span class="requiredStar">*</span></label>
@@ -44,8 +59,13 @@
                                 <select class="form-select" id="Type" required
                                 [formControl]="form.controls.type">
                                 <option value="" disabled selected>Select type</option>
-                                <option *ngFor="let type of transactionTypes" [value]="type">{{type}}</option>
+                                <option *ngFor="let type of transactionTypes" [value]="type.code">{{type.label}}</option>
                                 </select>
+                                @if (isLegacyDebt) {
+                                <small class="form-text hint">
+                                    Esta deuda antigua no está ligada a ninguna deuda: elige otro tipo o regístrala en la sección de deudas.
+                                </small>
+                                }
                                 <div *ngIf="form.controls.type.errors && isSubmitted" class="alert alert-danger validationError mt-2">
                                     <div [hidden]="!form.controls.type.errors['required']">
                                         Type is required
@@ -53,7 +73,7 @@
                                 </div>
                             </div>
                         </div>
-    
+
                         <div class="form-group p-10 row mb-3">
                             <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
                                 <label for="Subject" class="form-label">Subject<span class="requiredStar">*</span></label>
@@ -61,19 +81,15 @@
                             <div class="col-lg-9 col-md-8 col-sm-12">
                                 <select class="form-select" id="Subject" required [formControl]="form.controls.subject">
                                     <option value="" disabled selected>Select subject</option>
-                                    <ng-container *ngIf="form.controls.type.value === 'Entrada'">
+                                    <ng-container *ngIf="form.controls.type.value === 'Income'">
                                         <option *ngFor="let subject of inputTransactionSubjects" [value]="subject">{{subject}}
                                         </option>
                                     </ng-container>
-                                    <ng-container *ngIf="form.controls.type.value === 'Salida'">
+                                    <ng-container *ngIf="form.controls.type.value === 'Output'">
                                         <option *ngFor="let subject of outputTransactionSubjects" [value]="subject">{{subject}}
                                         </option>
                                     </ng-container>
-                                    <ng-container *ngIf="form.controls.type.value === 'Deuda'">
-                                        <option *ngFor="let subject of debtTransactionSubjects" [value]="subject">{{subject}}
-                                        </option>
-                                    </ng-container>
-                                    <ng-container *ngIf="form.controls.type.value === 'Intercambio'">
+                                    <ng-container *ngIf="form.controls.type.value === 'Exchange'">
                                         <option *ngFor="let subject of interchangeTransactionSubjects" [value]="subject">{{subject}}
                                         </option>
                                     </ng-container>
@@ -85,15 +101,16 @@
                                 </div>
                             </div>
                         </div>
+                        }
 
-                        <div *ngIf="form.controls.type.value === 'Salida'" class="form-group p-10 row mb-3">
+                        <div *ngIf="form.controls.type.value === 'Output'" class="form-group p-10 row mb-3">
                             <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
                                 <label for="OutputCategory" class="form-label">Category</label>
                             </div>
                             <div class="col-lg-9 col-md-8 col-sm-12">
                                 <select class="form-select" id="OutputCategory" [formControl]="form.controls.output_category">
                                     <option value="" disabled selected>Select category</option>
-                                    <ng-container *ngIf="form.controls.type.value === 'Salida'">
+                                    <ng-container *ngIf="form.controls.type.value === 'Output'">
                                         <option *ngFor="let category of outputTransactionCategories" [value]="category">{{category}}
                                         </option>
                                     </ng-container>
@@ -134,16 +151,28 @@
                             </div>
                         </div>
 
-                        @if (originMap.size != 0) {
+                        @if (originList.length != 0) {
                             <div class="form-group p-10 row mb-3">
                                 <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
                                     <label for="Origin" class="form-label">Origin</label>
                                 </div>
                                 <div class="col-lg-9 col-md-8 col-sm-12">
                                     <select class="form-select" id="Origin"
-                                        [formControl]="form.controls.origin">
+                                        [formControl]="form.controls.origin_id">
                                         <option value="" disabled selected>Select origin</option>
-                                        <option *ngFor="let origin of originList" [value]="origin">{{origin}}</option>
+                                        <option *ngFor="let origin of originList" [value]="origin._id">{{origin.name}}</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div *ngIf="form.controls.type.value === 'Exchange'" class="form-group p-10 row mb-3">
+                                <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                                    <label for="Destination" class="form-label">Destination</label>
+                                </div>
+                                <div class="col-lg-9 col-md-8 col-sm-12">
+                                    <select class="form-select" id="Destination"
+                                        [formControl]="form.controls.destination_id">
+                                        <option value="" disabled selected>Select destination</option>
+                                        <option *ngFor="let origin of originList" [value]="origin._id">{{origin.name}}</option>
                                     </select>
                                 </div>
                             </div>
