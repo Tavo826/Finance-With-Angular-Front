@@ -15,6 +15,8 @@ import { ViewDebtComponent } from './debts/view-debt/view-debt.component';
 import { AddDebtComponent } from './debts/add-debt/add-debt.component';
 import { EditDebtComponent } from './debts/edit-debt/edit-debt.component';
 import { DetailDebtComponent } from './debts/detail-debt/detail-debt.component';
+import { ViewFixedExpenseComponent } from './fixed-expenses/view-fixed-expense/view-fixed-expense.component';
+import { FixedExpenseFormComponent } from './fixed-expenses/fixed-expense-form/fixed-expense-form.component';
 
 export const routes: Routes = [
     { path: '', redirectTo: 'Login', pathMatch: 'full' },
@@ -33,5 +35,8 @@ export const routes: Routes = [
     { path: 'AddDebt', component: AddDebtComponent, canActivate: [AuthGuard] },
     { path: 'EditDebt/:debtId', component: EditDebtComponent, canActivate: [AuthGuard] },
     { path: 'DetailDebt/:debtId', component: DetailDebtComponent, canActivate: [AuthGuard] },
+    { path: 'ViewFixedExpense', component: ViewFixedExpenseComponent, canActivate: [AuthGuard] },
+    { path: 'AddFixedExpense', component: FixedExpenseFormComponent, canActivate: [AuthGuard] },
+    { path: 'EditFixedExpense/:fixedExpenseId', component: FixedExpenseFormComponent, canActivate: [AuthGuard] },
     { path: "**", redirectTo: 'Login'}
 ];

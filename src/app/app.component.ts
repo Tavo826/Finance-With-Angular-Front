@@ -64,6 +64,11 @@ export class AppComponent implements OnInit, OnDestroy {
     this.router.navigate(['ViewDebt'])
   }
 
+  ViewFixedExpenses(event: Event){
+    event.preventDefault()
+    this.router.navigate(['ViewFixedExpense'])
+  }
+
   Logout() {
     this.service.logout()
   }
