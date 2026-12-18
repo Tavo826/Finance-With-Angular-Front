@@ -1,8 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { HttpClient } from '@angular/common/http';
-import { ApiAuthRespose, ApiUserResponse, LoginRequest, RegisterRequest, User, UserRequest } from '../interface/user.models';
-import { catchError, map, Observable } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { ApiAuthRespose, ApiEmptyResponse, ApiUserResponse, ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, User, UserRequest } from '../interface/user.models';
+import { catchError, map, Observable, throwError } from 'rxjs';
 import { AuthService } from '../shared/auth/auth.service';
 
 @Injectable({
@@ -31,6 +31,23 @@ export class HttpAuthProviderService {
       .pipe(
         map((response: ApiAuthRespose) => this.authService.handleAuthentication(response)),
         catchError(this.authService.handleLoginError)
+      )
+  }
+
+  public forgotPassword(model: ForgotPasswordRequest): Observable<ApiEmptyResponse> {
+    return this.http.post<ApiEmptyResponse>(this.apiUrl + this.usersEndpoint + "forgot-password", model)
+      .pipe(
+        catchError(() => throwError(() => new Error("We could not send the email. Try again in a moment.")))
+      )
+  }
+
+  public resetPassword(model: ResetPasswordRequest): Observable<ApiEmptyResponse> {
+    return this.http.post<ApiEmptyResponse>(this.apiUrl + this.usersEndpoint + "reset-password", model)
+      .pipe(
+        // a 400 explains what is wrong: expired link or invalid password
+        catchError((error: HttpErrorResponse) => throwError(() => new Error(
+          (error.status === 400 && error.error?.message) || "We could not change the password. Try again in a moment."
+        )))
       )
   }
 

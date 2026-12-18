@@ -22,6 +22,21 @@ export interface RegisterRequest {
     password: string
 }
 
+export interface ForgotPasswordRequest {
+    email: string
+}
+
+export interface ResetPasswordRequest {
+    token: string
+    password: string
+}
+
+export interface ApiEmptyResponse {
+    body: null
+    message: string;
+    success: boolean;
+}
+
 export interface TokenResponse {
     token: string
     user: User

@@ -5,6 +5,8 @@ import { ViewTransactionComponent } from './transactions/view-transaction/view-t
 import { EditTransactionComponent } from './transactions/edit-transaction/edit-transaction.component';
 import { LoginComponent } from './users/login/login.component';
 import { RegisterComponent } from './users/register/register.component';
+import { ForgotPasswordComponent } from './users/forgot-password/forgot-password.component';
+import { ResetPasswordComponent } from './users/reset-password/reset-password.component';
 import { AuthGuard, NoAuthGuard } from './shared/auth/auth.guard';
 import { ViewUserComponent } from './users/view-user/view-user.component';
 import { EditUserComponent } from './users/edit-user/edit-user.component';
@@ -22,6 +24,9 @@ export const routes: Routes = [
     { path: '', redirectTo: 'Login', pathMatch: 'full' },
     { path: 'Login', component: LoginComponent, canActivate: [NoAuthGuard] },
     { path: 'Register', component: RegisterComponent, canActivate: [NoAuthGuard] },
+    { path: 'ForgotPassword', component: ForgotPasswordComponent, canActivate: [NoAuthGuard] },
+    // no guard: the email link must also work in a browser with an open session
+    { path: 'ResetPassword', component: ResetPasswordComponent },
     { path: 'ViewUser', component: ViewUserComponent, canActivate: [AuthGuard] },
     { path: 'EditUser/:userId', component: EditUserComponent, canActivate: [AuthGuard] },
     { path: 'Home', component: HomeComponent, canActivate: [AuthGuard] },
