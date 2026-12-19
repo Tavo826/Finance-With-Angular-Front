@@ -56,17 +56,38 @@
                     @if (isDebt) {
                     <div class="form-group p-10 row mb-3">
                         <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
+                            <label for="DebtMovement" class="form-label">Movement<span class="requiredStar">*</span></label>
+                        </div>
+                        <div class="col-lg-9 col-md-8 col-sm-12">
+                            <select class="form-select" id="DebtMovement" [formControl]="form.controls.subject">
+                                <option [value]="paymentSubject">Abono (la deuda baja)</option>
+                                <option [value]="increaseSubject">Aumento (la deuda sube)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group p-10 row mb-3">
+                        <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
                             <label for="Debt" class="form-label">Debt<span class="requiredStar">*</span></label>
                         </div>
                         <div class="col-lg-9 col-md-8 col-sm-12">
-                            @if (activeDebts.length != 0) {
+                            @if (availableDebts.length != 0) {
                             <select class="form-select" id="Debt" [formControl]="form.controls.debt_id">
                                 <option value="" disabled selected>Select debt</option>
-                                <option *ngFor="let debt of activeDebts" [value]="debt._id">
+                                <option *ngFor="let debt of availableDebts" [value]="debt._id">
                                     {{ debt.person_business }} · {{ directionLabels[debt.direction] }} · pendiente {{ debt.balance.toLocaleString() }}
                                 </option>
                             </select>
-                            @if (selectedDebt) {
+                            @if (selectedDebt && isIncrease) {
+                            <small class="form-text hint">
+                                @if (selectedDebt.direction == 'Lent') {
+                                    Prestaste más: el monto se suma al pendiente y sale del origen elegido.
+                                } @else {
+                                    Debes más: el monto se suma al pendiente y entra al origen elegido.
+                                    Si fue una compra con tarjeta de crédito, deja el origen vacío: contará como gasto en el reporte.
+                                }
+                            </small>
+                            } @else if (selectedDebt) {
                             <div class="form-check mt-2">
                                 <input class="form-check-input" type="checkbox" id="PayAll" [formControl]="form.controls.pay_all">
                                 <label class="form-check-label" for="PayAll">
@@ -83,7 +104,7 @@
                             }
                             } @else {
                             <div class="hint">
-                                No tienes deudas activas. <a routerLink="/AddDebt">Registra una deuda</a> para abonarle.
+                                No tienes deudas {{ isIncrease ? 'registradas' : 'activas' }}. <a routerLink="/AddDebt">Registra una deuda</a> primero.
                             </div>
                             }
                         </div>
@@ -121,17 +142,14 @@
                     </div>
                     }
 
-                    <div *ngIf="form.controls.type.value === 'Output'" class="form-group p-10 row mb-3">
+                    <div *ngIf="hasCategory" class="form-group p-10 row mb-3">
                         <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
                             <label for="OutputCategory" class="form-label">Category</label>
                         </div>
                         <div class="col-lg-9 col-md-8 col-sm-12">
                             <select class="form-select" id="OutputCategory" [formControl]="form.controls.output_category">
                                 <option value="" disabled selected>Select category</option>
-                                <ng-container *ngIf="form.controls.type.value === 'Output'">
-                                    <option *ngFor="let category of outputTransactionCategories" [value]="category">{{category}}
-                                    </option>
-                                </ng-container>
+                                <option *ngFor="let category of outputTransactionCategories" [value]="category">{{category}}</option>
                             </select>
                         </div>
                         <div>
@@ -181,7 +199,7 @@
                             <div class="col-lg-9 col-md-8 col-sm-12">
                                 <select class="form-select" id="Origin"
                                     [formControl]="form.controls.origin_id">
-                                    <option value="" disabled selected>Select origin</option>
+                                    <option value="" [disabled]="!isDebt" selected>{{ isDebt ? 'Sin origen (no mueve ninguna cuenta)' : 'Select origin' }}</option>
                                     <option *ngFor="let origin of originList" [value]="origin._id">{{origin.name}}</option>
                                 </select>
                             </div>

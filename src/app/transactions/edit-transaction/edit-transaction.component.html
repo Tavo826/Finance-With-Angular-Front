@@ -103,17 +103,14 @@
                         </div>
                         }
 
-                        <div *ngIf="form.controls.type.value === 'Output'" class="form-group p-10 row mb-3">
+                        <div *ngIf="hasCategory" class="form-group p-10 row mb-3">
                             <div class="col-lg-3 col-md-4 col-sm-12 mb-2 mb-md-0">
                                 <label for="OutputCategory" class="form-label">Category</label>
                             </div>
                             <div class="col-lg-9 col-md-8 col-sm-12">
                                 <select class="form-select" id="OutputCategory" [formControl]="form.controls.output_category">
                                     <option value="" disabled selected>Select category</option>
-                                    <ng-container *ngIf="form.controls.type.value === 'Output'">
-                                        <option *ngFor="let category of outputTransactionCategories" [value]="category">{{category}}
-                                        </option>
-                                    </ng-container>
+                                    <option *ngFor="let category of outputTransactionCategories" [value]="category">{{category}}</option>
                                 </select>
                             </div>
                             <div>
@@ -159,7 +156,7 @@
                                 <div class="col-lg-9 col-md-8 col-sm-12">
                                     <select class="form-select" id="Origin"
                                         [formControl]="form.controls.origin_id">
-                                        <option value="" disabled selected>Select origin</option>
+                                        <option value="" [disabled]="!isDebt" selected>{{ isDebt ? 'Sin origen (no mueve ninguna cuenta)' : 'Select origin' }}</option>
                                         <option *ngFor="let origin of originList" [value]="origin._id">{{origin.name}}</option>
                                     </select>
                                 </div>

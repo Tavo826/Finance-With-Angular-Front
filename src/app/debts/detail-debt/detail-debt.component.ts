@@ -9,7 +9,9 @@ import { HttpTransactionProviderService } from '../../service/http-transaction-p
 import {
   DEBT_DIRECTION_LABELS,
   DEBT_STATUS_LABELS,
+  DEBT_SUBJECT_INCREASE,
   DEBT_SUBJECT_OPENING,
+  DEBT_SUBJECT_PAYMENT,
   DebtResponse
 } from '../../interface/debt.models';
 import { TransactionResponse } from '../../interface/transaction.models';
@@ -34,13 +36,24 @@ export class DetailDebtComponent {
   directionLabels = DEBT_DIRECTION_LABELS
   statusLabels = DEBT_STATUS_LABELS
   openingSubject = DEBT_SUBJECT_OPENING
+  increaseSubject = DEBT_SUBJECT_INCREASE
 
   constructor() {
     this.loadDebt()
   }
 
   get paidAmount(): number {
-    return this.debt ? this.debt.initial_amount - this.debt.balance : 0
+    return this.sumBySubject(DEBT_SUBJECT_PAYMENT)
+  }
+
+  get increasedAmount(): number {
+    return this.sumBySubject(DEBT_SUBJECT_INCREASE)
+  }
+
+  private sumBySubject(subject: string): number {
+    return this.transactions
+      .filter(transaction => transaction.subject === subject)
+      .reduce((sum, transaction) => sum + transaction.amount, 0)
   }
 
   loadDebt() {
@@ -64,8 +77,11 @@ export class DetailDebtComponent {
     })
   }
 
-  /** Deleting a payment gives its amount back to the debt (and reverts the origin). */
-  deletePayment(transaction: TransactionResponse) {
+  /**
+   * Deleting a payment gives its amount back to the debt and deleting an increase
+   * takes it away (both revert the origin).
+   */
+  deleteMovement(transaction: TransactionResponse) {
 
     this.httpTransactionProvider.deleteTransaction(transaction._id).subscribe({
       next: () => {

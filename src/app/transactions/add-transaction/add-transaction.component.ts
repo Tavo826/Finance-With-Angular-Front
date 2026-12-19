@@ -9,7 +9,7 @@ import { HttpOriginProviderService } from '../../service/http-origin-provider.se
 import { OriginResponse } from '../../interface/origin.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 import { HttpDebtProviderService } from '../../service/http-debt-provider.service';
-import { DEBT_DIRECTION_LABELS, DEBT_SUBJECT_PAYMENT, DebtResponse } from '../../interface/debt.models';
+import { DEBT_DIRECTION_LABELS, DEBT_SUBJECT_INCREASE, DEBT_SUBJECT_PAYMENT, DebtResponse } from '../../interface/debt.models';
 import { TRANSACTION_TYPES } from '../../interface/transaction-types';
 
 @Component({
@@ -31,14 +31,17 @@ export class AddTransactionComponent {
   isSubmitted: boolean = false
   errors: string = ""
   originList: OriginResponse[] = []
-  activeDebts: DebtResponse[] = []
+  debtList: DebtResponse[] = []
 
-  /** Debt preselected from the debts section (?debtId=...&cancel=true). */
+  /** Debt preselected from the debts section (?debtId=... with &cancel=true or &increase=true). */
   private preselectedDebtId: string = this.route.snapshot.queryParams['debtId'] || ""
   private preselectedCancel: boolean = this.route.snapshot.queryParams['cancel'] === 'true'
+  private preselectedIncrease: boolean = this.route.snapshot.queryParams['increase'] === 'true'
 
   transactionTypes = TRANSACTION_TYPES
   directionLabels = DEBT_DIRECTION_LABELS
+  paymentSubject = DEBT_SUBJECT_PAYMENT
+  increaseSubject = DEBT_SUBJECT_INCREASE
   inputTransactionSubjects: string[] = ["Salario", "Pago", "Regalo", "Inversión"]
   outputTransactionSubjects: string[] = ["Comida", "Transporte", "Compras", "Facturas", "Entretenimiento", "Salud", "Educación", "Viajes", "Otros"]
   interchangeTransactionSubjects: string[] = ["Inversión", "Retiro", "Ahorro"]
@@ -86,9 +89,10 @@ export class AddTransactionComponent {
 
   constructor() {
     this.getOriginsByUserId()
-    this.getActiveDebts()
+    this.getDebts()
 
     this.form.controls.type.valueChanges.subscribe(() => this.onTypeChange())
+    this.form.controls.subject.valueChanges.subscribe(() => this.onSubjectChange())
     this.form.controls.debt_id.valueChanges.subscribe(() => this.onDebtChange())
     this.form.controls.pay_all.valueChanges.subscribe(() => this.applyPayAll())
   }
@@ -97,8 +101,29 @@ export class AddTransactionComponent {
     return this.form.controls.type.value === 'Debt'
   }
 
+  get isIncrease(): boolean {
+    return this.isDebt && this.form.controls.subject.value === DEBT_SUBJECT_INCREASE
+  }
+
+  /** Only active debts can be paid, but a paid one can grow again (it is reopened). */
+  get availableDebts(): DebtResponse[] {
+    return this.isIncrease ? this.debtList : this.debtList.filter(debt => debt.status === 'Active')
+  }
+
   get selectedDebt(): DebtResponse | undefined {
-    return this.activeDebts.find(debt => debt._id === this.form.controls.debt_id.value)
+    return this.availableDebts.find(debt => debt._id === this.form.controls.debt_id.value)
+  }
+
+  /**
+   * An increase without origin of a debt the user owes is a purchase made on debt
+   * (e.g. credit card): the report counts it as an expense, so it has a category.
+   */
+  get isPurchase(): boolean {
+    return this.isIncrease && this.selectedDebt?.direction === 'Borrowed' && !this.form.controls.origin_id.value
+  }
+
+  get hasCategory(): boolean {
+    return this.form.controls.type.value === 'Output' || this.isPurchase
   }
 
   getOriginsByUserId() {
@@ -112,13 +137,16 @@ export class AddTransactionComponent {
     })
   }
 
-  getActiveDebts() {
-    this.httpDebtProvider.getAllDebtByUserId("Active").subscribe({
+  getDebts() {
+    this.httpDebtProvider.getAllDebtByUserId().subscribe({
       next: data => {
-        this.activeDebts = data?.body ?? []
+        this.debtList = data?.body ?? []
 
-        if (this.preselectedDebtId && this.activeDebts.some(debt => debt._id === this.preselectedDebtId)) {
+        if (this.preselectedDebtId && this.debtList.some(debt => debt._id === this.preselectedDebtId)) {
           this.form.patchValue({ type: 'Debt' })
+          if (this.preselectedIncrease) {
+            this.form.patchValue({ subject: DEBT_SUBJECT_INCREASE })
+          }
           this.form.patchValue({ debt_id: this.preselectedDebtId, pay_all: this.preselectedCancel })
         }
       },
@@ -129,13 +157,25 @@ export class AddTransactionComponent {
   }
 
   onTypeChange() {
-    // a debt transaction from this form is always a payment; new debts are created in the debts section
+    // a debt transaction is a payment by default, or an increase; new debts are created in the debts section
     this.form.patchValue({
       subject: this.isDebt ? DEBT_SUBJECT_PAYMENT : '',
       debt_id: '',
       pay_all: false,
     }, { emitEvent: false })
     this.form.controls.amount.enable({ emitEvent: false })
+  }
+
+  onSubjectChange() {
+    if (!this.isDebt) return
+
+    if (this.isIncrease) {
+      this.form.patchValue({ pay_all: false }, { emitEvent: false })
+    } else if (!this.selectedDebt) {
+      // the chosen debt is already paid: it cannot receive payments
+      this.form.patchValue({ debt_id: '' }, { emitEvent: false })
+    }
+    this.applyPayAll()
   }
 
   onDebtChange() {
@@ -168,10 +208,10 @@ export class AddTransactionComponent {
 
     if (this.isDebt) {
       if (!debt) {
-        this.errors = "Select the debt the payment belongs to"
+        this.errors = "Select the debt the transaction belongs to"
         return
       }
-      if (Number(formValues.amount) > debt.balance) {
+      if (!this.isIncrease && Number(formValues.amount) > debt.balance) {
         this.errors = "The payment exceeds the pending balance (" + debt.balance.toLocaleString() + ")"
         return
       }
@@ -182,7 +222,7 @@ export class AddTransactionComponent {
       type: formValues.type || "",
       subject: formValues.subject || "",
       person_business: formValues.person_business || "",
-      output_category: formValues.type === 'Output' ? formValues.output_category || "" : "",
+      output_category: this.hasCategory ? formValues.output_category || "" : "",
       description: formValues.description || "",
       origin_id: formValues.origin_id || "",
       destination_id: formValues.type === 'Exchange' ? formValues.destination_id || "" : "",

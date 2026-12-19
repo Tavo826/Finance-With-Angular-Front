@@ -7,6 +7,11 @@
                         <h4 class="mb-0"><b>Debt Detail</b></h4>
                     </div>
                     <div class="col-sm-6 col-sm-12 text-md-end text-center position-relative">
+                        @if (debt) {
+                        <a [routerLink]="['/AddTransaction']" [queryParams]="{ debtId: debt._id, increase: true }" class="btn btn-danger">
+                            <i class="fas fa-plus-circle"></i><span> Aumentar</span>
+                        </a>
+                        }
                         @if (debt && debt.status == 'Active') {
                         <a [routerLink]="['/AddTransaction']" [queryParams]="{ debtId: debt._id }" class="btn btn-success">
                             <i class="fas fa-hand-holding-usd"></i><span> Abonar</span>
@@ -45,6 +50,10 @@
                     <tr>
                         <td><b>Initial amount</b></td>
                         <td>{{ debt.initial_amount.toLocaleString() }}</td>
+                    </tr>
+                    <tr>
+                        <td><b>Increases</b></td>
+                        <td>{{ increasedAmount.toLocaleString() }}</td>
                     </tr>
                     <tr>
                         <td><b>Paid</b></td>
@@ -95,8 +104,8 @@
                                     </a>
                                     @if (transaction.subject != openingSubject) {
                                     <button type="button"
-                                        [swal]="{ title: 'Confirmation', text: 'Delete this payment? Its amount goes back to the pending balance.', showCancelButton: true }"
-                                        (confirm)="deletePayment(transaction)" class="btn btn-link p-1">
+                                        [swal]="{ title: 'Confirmation', text: transaction.subject == increaseSubject ? 'Delete this increase? Its amount is subtracted from the pending balance.' : 'Delete this payment? Its amount goes back to the pending balance.', showCancelButton: true }"
+                                        (confirm)="deleteMovement(transaction)" class="btn btn-link p-1">
                                         <i class="fas fa-trash-alt delete"></i>
                                     </button>
                                     }

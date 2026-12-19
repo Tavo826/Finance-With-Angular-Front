@@ -10,7 +10,7 @@ import { AuthService } from '../../shared/auth/auth.service';
 import { OriginResponse } from '../../interface/origin.models';
 import { HttpOriginProviderService } from '../../service/http-origin-provider.service';
 import { HttpDebtProviderService } from '../../service/http-debt-provider.service';
-import { DEBT_DIRECTION_LABELS, DEBT_SUBJECT_OPENING, DebtResponse } from '../../interface/debt.models';
+import { DEBT_DIRECTION_LABELS, DEBT_SUBJECT_INCREASE, DEBT_SUBJECT_PAYMENT, DebtResponse } from '../../interface/debt.models';
 import { TRANSACTION_TYPES } from '../../interface/transaction-types';
 
 @Component({
@@ -35,14 +35,13 @@ export class EditTransactionComponent {
   transactionId = this.route.snapshot.params['transactionId']
   originList: OriginResponse[] = []
 
-  /** Debt of the transaction, when it is a debt transaction (opening or payment). */
+  /** Debt of the transaction, when it is a debt transaction (opening, payment or increase). */
   debt: DebtResponse | undefined
   private originalAmount = 0
 
   /** A debt transaction keeps its type and debt; other transactions cannot become debt payments here. */
   transactionTypes = TRANSACTION_TYPES.filter(type => type.code !== 'Debt')
   directionLabels = DEBT_DIRECTION_LABELS
-  openingSubject = DEBT_SUBJECT_OPENING
   inputTransactionSubjects: string[] = ["Salario", "Pago", "Regalo", "Inversión"]
   outputTransactionSubjects: string[] = ["Comida", "Transporte", "Compras", "Facturas", "Entretenimiento", "Salud", "Educación", "Viajes", "Otros"]
   interchangeTransactionSubjects: string[] = ["Inversión", "Retiro", "Ahorro"]
@@ -101,6 +100,18 @@ export class EditTransactionComponent {
   /** Legacy debt transactions (before the debts section) have no debt: their type has to be changed. */
   get isLegacyDebt(): boolean {
     return this.form.controls.type.value === 'Debt' && !this.form.controls.debt_id.value
+  }
+
+  /**
+   * An increase without origin of a debt the user owes is a purchase made on debt
+   * (e.g. credit card): the report counts it as an expense, so it has a category.
+   */
+  get isPurchase(): boolean {
+    return this.isDebt && this.form.controls.subject.value === DEBT_SUBJECT_INCREASE && this.debt?.direction === 'Borrowed' && !this.form.controls.origin_id.value
+  }
+
+  get hasCategory(): boolean {
+    return this.form.controls.type.value === 'Output' || this.isPurchase
   }
 
   getOriginsByUserId() {
@@ -162,7 +173,7 @@ export class EditTransactionComponent {
     }
 
     // a payment can grow up to what is pending plus what it already paid
-    if (this.isDebt && this.debt && formValues.subject !== this.openingSubject) {
+    if (this.isDebt && this.debt && formValues.subject === DEBT_SUBJECT_PAYMENT) {
       const maxAmount = this.debt.balance + this.originalAmount
       if (Number(formValues.amount) > maxAmount) {
         this.errors = "The payment exceeds the pending balance (max " + maxAmount.toLocaleString() + ")"
@@ -173,7 +184,7 @@ export class EditTransactionComponent {
     const transaction = {
       ...formValues,
       amount: Number(formValues.amount),
-      output_category: formValues.type === 'Output' ? formValues.output_category || "" : "",
+      output_category: this.hasCategory ? formValues.output_category || "" : "",
       destination_id: formValues.type === 'Exchange' ? formValues.destination_id || "" : "",
       debt_id: formValues.type === 'Debt' ? formValues.debt_id || "" : "",
       user_id: this.authService.getCurrentUserValue()?._id!,

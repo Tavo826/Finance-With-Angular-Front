@@ -8,6 +8,8 @@ export type DebtStatus = "Active" | "Paid";
 /** Subjects of the transactions linked to a debt (type "Debt"). */
 export const DEBT_SUBJECT_OPENING = "Préstamo";
 export const DEBT_SUBJECT_PAYMENT = "Abono";
+/** The debt grows after being created (e.g. a credit card purchase). */
+export const DEBT_SUBJECT_INCREASE = "Aumento";
 
 export const DEBT_DIRECTION_LABELS: Record<DebtDirection, string> = {
     Lent: "Me deben",
